@@ -1,6 +1,6 @@
 {
   "aliases": {
-    "@implementer": { "provider": "codex", "model": "gpt-6.2-sol", "effort": "medium" },
+    "@implementer": { "provider": "agy", "model": "claude-opus-5-5-high", "effort": "high" },
     "@reviewer-a": { "provider": "codex", "model": "gpt-6.2-sol", "effort": "high" },
     "@reviewer-b": { "provider": "claude", "model": "claude-opus-5-5", "effort": "high" },
     "@reviewer-c": { "provider": "agy", "model": "gemini-4-neon-high", "effort": "high" },

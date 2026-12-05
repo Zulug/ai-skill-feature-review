@@ -527,6 +527,18 @@ if ($implementNode) {
             $command = "$cd $claude --resume $($implementer.SessionId) --permission-mode plan"
             if ($implementer.Model) { $command += " --model $($implementer.Model)" }
             if ($implementer.Effort) { $command += " --effort $($implementer.Effort)" }
+        } elseif ($implementer.Provider -eq 'agy') {
+            # agy opens the conversation interactively. Plan mode keeps it read-only.
+            $cd = if ($IsWindows) { "Set-Location -LiteralPath $quotedRoot;" } else { "cd $quotedRoot &&" }
+            $agy = 'agy'
+            $agyPath = Get-AgyExecutable
+            if ($agyPath) {
+                $call = if ($IsWindows) { '& ' } else { '' }
+                $agy = "$call$(Format-ReviewShellLiteral $agyPath)"
+            }
+            $command = "$cd $agy --conversation $($implementer.SessionId) --mode plan"
+            if ($implementer.Model) { $command += " --model $($implementer.Model)" }
+            if ($implementer.Effort) { $command += " --effort $($implementer.Effort)" }
         } else {
             $command = $null
             $implementer.Note = "No resume command for provider $($implementer.Provider)."

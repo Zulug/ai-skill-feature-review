@@ -30,7 +30,7 @@ function Get-ClaudeExecutable {
     if (Test-Path -LiteralPath $local -PathType Leaf) { return $local }
 }
 
-# Antigravity CLI runs Gemini models.
+# Antigravity CLI runs Gemini and Claude models.
 function Get-AgyExecutable {
     if ($env:AGY_BIN_PATH) { return $env:AGY_BIN_PATH }
     $found = Find-ProviderApplication 'agy'
@@ -61,6 +61,16 @@ function Get-ReviewProviderExecutable([string]$Provider) {
 # Commands run in auto mode, so the read-only prompt is what keeps them from writing.
 $script:AgyReviewerSettings = ConvertTo-Json -Compress -Depth 5 -InputObject @{
     permissions = @{ deny = @('write_file(*)', 'mcp(*)', 'read_url(*)', 'execute_url(*)') }
+}
+
+# Default implementer permissions for agy: file writes are allowed; MCP tools and web access are denied.
+$script:AgyImplementerSettings = ConvertTo-Json -Compress -Depth 5 -InputObject @{
+    permissions = @{ deny = @('mcp(*)', 'read_url(*)', 'execute_url(*)') }
+}
+
+# Full-access implementer permissions for agy: only MCP tools are denied, like Claude's --strict-mcp-config.
+$script:AgyFullAccessSettings = ConvertTo-Json -Compress -Depth 5 -InputObject @{
+    permissions = @{ deny = @('mcp(*)') }
 }
 
 # Each provider reads the prompt from UTF-8 stdin. agy reads it as one stream-json message.
@@ -154,12 +164,14 @@ function Get-ReviewProviderArguments {
         return $arguments
     }
     if ($Provider -ceq 'agy') {
-        if ($WriteAccess) { throw 'The agy provider runs reviewers only.' }
         # Print mode runs in auto mode. Where Windows supports it, the terminal sandbox blocks
-        # network access and writes to .git for commands.
+        # network access and writes to .git for commands. Full access drops the sandbox and
+        # auto-approves every tool request.
         $arguments = @('--input-format', 'stream-json', '--output-format', 'stream-json',
-            '--model', $Model, '--effort', $Effort, '--json-schema', $SchemaPath,
-            '--disable-slash-commands', '--sandbox', '--settings', $script:AgyReviewerSettings)
+            '--model', $Model, '--effort', $Effort, '--json-schema', $SchemaPath, '--disable-slash-commands')
+        $arguments += if (!$WriteAccess) { @('--sandbox', '--settings', $script:AgyReviewerSettings) }
+            elseif ($FullAccess) { @('--dangerously-skip-permissions', '--settings', $script:AgyFullAccessSettings) }
+            else { @('--sandbox', '--settings', $script:AgyImplementerSettings) }
         if ($SessionId -ne [guid]::Empty) { $arguments += @('--conversation', $SessionId.ToString()) }
         return $arguments
     }

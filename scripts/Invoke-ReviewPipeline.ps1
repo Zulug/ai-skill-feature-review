@@ -47,8 +47,8 @@ function Get-ReviewModels($Aliases, [string[]]$Names) {
             $model.effort -isnot [string] -or !$model.model.Trim() -or !$model.effort.Trim()) {
             throw "Set a provider, model, and effort for @$alias in models.yaml."
         }
-        if ($model.provider -ceq 'agy' -and $alias -cnotlike 'reviewer-*') {
-            throw "The agy provider runs reviewers only. Choose codex or claude for @$alias in models.yaml."
+        if ($model.provider -ceq 'agy' -and $alias -cnotlike 'reviewer-*' -and $alias -cne 'implementer') {
+            throw "The agy provider runs the implementer and reviewers only. Choose codex or claude for @$alias in models.yaml."
         }
         $models[$alias] = @{
             Provider = $model.provider; Model = $model.model; Effort = $model.effort
